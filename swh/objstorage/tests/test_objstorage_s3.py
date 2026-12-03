@@ -99,6 +99,7 @@ replication_factor = 1
 
 rpc_bind_addr = "[::]:{rpc_port}"
 rpc_public_addr = "127.0.0.1:{rpc_port}"
+# Garage requires a secure rpc_secret
 rpc_secret = "8739871279eb387ab2f54f5c99200a59f4886a9fb74b6fb3e5402df10fb0bfa5"
 
 [s3_api]
