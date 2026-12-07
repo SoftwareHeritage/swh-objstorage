@@ -185,7 +185,7 @@ class ObjStorageInterface(Protocol):
         """
         ...
 
-    @remote_api_endpoint("content/get/batch")
+    @remote_api_endpoint("content/get/batch", stream=True)
     def get_batch(self, obj_ids: List[HashDict]) -> Iterator[Tuple[HashDict, bytes]]:
         """Retrieve objects' raw content in bulk from storage.
 
