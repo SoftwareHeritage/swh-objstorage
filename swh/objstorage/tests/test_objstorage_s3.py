@@ -169,6 +169,22 @@ class TestMotoS3ObjStorage(ObjStorageTestFixture):
             "cls": "s3",
             "compression": self.compression,
             "path_prefix": self.path_prefix,
+            "threaded": False,
+            **moto_container,
+        }
+
+
+class TestMotoS3ThreadedObjStorage(ObjStorageTestFixture):
+    compression = "none"
+    path_prefix: Optional[str] = None
+
+    @pytest.fixture
+    def swh_objstorage_config(self, moto_container):
+        yield {
+            "cls": "s3",
+            "compression": self.compression,
+            "path_prefix": self.path_prefix,
+            "threaded": True,
             **moto_container,
         }
 
@@ -190,6 +206,7 @@ class TestGarageS3ObjStorage(ObjStorageTestFixture):
         yield {
             "cls": "s3",
             "compression": self.compression,
+            "threaded": False,
             **garage_container,
         }
 

@@ -17,7 +17,12 @@ from swh.objstorage.constants import LiteralPrimaryHash
 from swh.objstorage.exc import ObjNotFoundError
 from swh.objstorage.interface import HashDict
 from swh.objstorage.objstorage import CompressionFormat, ObjStorage, timed
-from swh.objstorage.utils import AsyncLoop, add_batch_async
+from swh.objstorage.utils import (
+    AbstractAsyncLoop,
+    AsyncLoop,
+    AsyncLoopThread,
+    add_batch_async,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -27,7 +32,13 @@ def now():
 
 
 class S3CloudObjStorage(ObjStorage):
-    """Amazon's S3 Cloud-based object storage"""
+    """Amazon's S3 Cloud-based object storage
+
+    Args:
+      threaded: If True (the default), makes the class usable from multiple threads
+        instead of only the one it is created from, at the expense of creating
+        and extra thread and synchronization overhead
+    """
 
     name: str = "s3"
     primary_hash: LiteralPrimaryHash = "sha1"
@@ -44,11 +55,17 @@ class S3CloudObjStorage(ObjStorage):
         compression: CompressionFormat | None = None,
         path_prefix: Optional[str] = None,
         connection_limit: int = 30,  # avg batch size + 20%
+        threaded: bool = True,
         **kwargs,
     ):
         super().__init__(**kwargs)
 
-        self._async_loop = AsyncLoop()
+        self._async_loop: AbstractAsyncLoop
+        if threaded:
+            self._async_loop = AsyncLoopThread(name="swh-objstorage-azure")
+            self._async_loop.start()
+        else:
+            self._async_loop = AsyncLoop()
 
         if host is None:
             host = f"s3.{region}.amazonaws.com"
