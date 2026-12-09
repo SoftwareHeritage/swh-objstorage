@@ -5,7 +5,6 @@
 
 import asyncio
 from datetime import datetime, timezone
-import hashlib
 import logging
 from typing import AsyncIterator, Dict, Iterator, List, Optional, Self, Tuple
 
@@ -174,7 +173,6 @@ class S3CloudObjStorage(ObjStorage):
     def add(
         self, content: bytes, obj_id: HashDict, check_presence: bool = True
     ) -> None:
-        content = self.compress(content)
         self._async_loop.run_until_complete(
             self._add_async(content, obj_id, check_presence)
         )
@@ -185,14 +183,11 @@ class S3CloudObjStorage(ObjStorage):
         if check_presence and await self._contains_async(obj_id):
             return (0, 0)
 
-        def hash_content():
-            return hashlib.md5(content, usedforsecurity=False).hexdigest()
-
         r = await self._request(
             "PUT",
             self._object_url(obj_id),
             headers={"content-type": "application/octet-stream"},
-            content=content,
+            content=self.compress(content),
         )
         if r.status != 200:
             raise Exception(f"Unexpected PUT status code: {r}")

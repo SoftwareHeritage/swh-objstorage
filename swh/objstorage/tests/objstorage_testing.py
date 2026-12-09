@@ -346,7 +346,35 @@ class ObjStorageTestFixture:
 
         for obj_id, content in contents:
             assert obj_id in self.storage
+            assert self.storage.get(obj_id) == content
         assert self.storage.missing([obj_id for (obj_id, _) in contents]) == []
+
+    def test_add_batch_get_batch(self):
+        contents = []
+        contents_bytes = set()
+        expected_content_add = 0
+        expected_content_add_bytes = 0
+        for i in range(50):
+            content = b"Test content %02d" % i
+            content, obj_id = self.hash_content(content)
+            contents.append((obj_id, content))
+            contents_bytes.add(content)
+            expected_content_add_bytes += len(content)
+            expected_content_add += 1
+
+        ret = self.storage.add_batch(contents)
+
+        assert ret == {
+            "object:add": expected_content_add,
+            "object:add:bytes": expected_content_add_bytes,
+        }
+
+        fetched_contents_bytes = set(
+            content
+            for _, content in self.storage.get_batch([obj_id for obj_id, _ in contents])
+        )
+
+        assert fetched_contents_bytes == contents_bytes
 
     def test_download_url(self):
         content = b"foo"
