@@ -174,11 +174,17 @@ class S3CloudObjStorage(ObjStorage):
         self, content: bytes, obj_id: HashDict, check_presence: bool = True
     ) -> None:
         self._async_loop.run_until_complete(
-            self._add_async(content, obj_id, check_presence)
+            self._add_async(
+                self.compress(content), obj_id, len(content), check_presence
+            )
         )
 
     async def _add_async(
-        self, content: bytes, obj_id: HashDict, check_presence: bool = True
+        self,
+        content: bytes,
+        obj_id: HashDict,
+        uncompressed_length: int,
+        check_presence: bool = True,
     ) -> Tuple[int, int]:
         if check_presence and await self._contains_async(obj_id):
             return (0, 0)
@@ -187,19 +193,26 @@ class S3CloudObjStorage(ObjStorage):
             "PUT",
             self._object_url(obj_id),
             headers={"content-type": "application/octet-stream"},
-            content=self.compress(content),
+            content=content,
         )
         if r.status != 200:
             raise Exception(f"Unexpected PUT status code: {r}")
 
-        return (1, len(content))
+        return (1, uncompressed_length)
 
     @timed
     def add_batch(
         self, contents: List[Tuple[HashDict, bytes]], check_presence: bool = True
     ) -> Dict:
         return self._async_loop.run_until_complete(
-            add_batch_async(self._add_async, contents, check_presence)
+            add_batch_async(
+                self._add_async,
+                [
+                    (obj_id, self.compress(content), len(content))
+                    for obj_id, content in contents
+                ],
+                check_presence,
+            )
         )
 
     @timed

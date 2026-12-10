@@ -85,8 +85,8 @@ class AsyncLoop:
 
 
 async def add_batch_async(
-    add_async: Callable[[bytes, HashDict, bool], Awaitable[Tuple[int, int]]],
-    contents: List[Tuple[HashDict, bytes]],
+    add_async: Callable[[bytes, HashDict, int, bool], Awaitable[Tuple[int, int]]],
+    contents: List[Tuple[HashDict, bytes, int]],
     check_presence: bool = True,
 ) -> Dict:
     """Calls ``add_async`` with each content in the list, and builds a ``summary`` dict
@@ -95,15 +95,15 @@ async def add_batch_async(
     try:
         results = await asyncio.gather(
             *[
-                add_async(content, obj_id, check_presence)
-                for (obj_id, content) in contents
+                add_async(content, obj_id, uncompressed_length, check_presence)
+                for (obj_id, content, uncompressed_length) in contents
             ]
         )
 
         summary = {"object:add": 0, "object:add:bytes": 0}
-        for added, length in results:
+        for added, uncompressed_length in results:
             summary["object:add"] += added
-            summary["object:add:bytes"] += length
+            summary["object:add:bytes"] += uncompressed_length
     except Exception:
         import traceback
 

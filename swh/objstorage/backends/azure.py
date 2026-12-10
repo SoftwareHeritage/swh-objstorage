@@ -250,13 +250,16 @@ class _BaseAzureCloudObjStorage(ObjStorage):
     ) -> None:
         """Add an obj in storage if it's not there already."""
         self._async_loop.run_until_complete(
-            self._add_async(content, obj_id, check_presence)
+            self._add_async(
+                self.compress(content), obj_id, len(content), check_presence
+            )
         )
 
     async def _add_async(
         self,
         content: bytes,
         obj_id: HashDict,
+        uncompressed_length: int,
         check_presence: bool = True,
     ) -> Tuple[int, int]:
         """Coroutine implementing ``add(obj_id)`` using azure-storage-blob's
@@ -272,13 +275,10 @@ class _BaseAzureCloudObjStorage(ObjStorage):
 
         hex_obj_id = self._internal_id(obj_id)
 
-        # Send the compressed content
-        data = self.compress(content)
-
         client = self.get_async_blob_client(hex_obj_id)
 
         try:
-            await client.upload_blob(data=data, length=len(data))
+            await client.upload_blob(data=content, length=len(content))
         except ResourceExistsError:
             # There's a race condition between check_presence and upload_blob,
             # that we can't get rid of as the azure api doesn't allow atomic
@@ -286,14 +286,21 @@ class _BaseAzureCloudObjStorage(ObjStorage):
             # removes the blob, it should be safe to just ignore the error.
             return (0, 0)
         else:
-            return (1, len(content))
+            return (1, uncompressed_length)
 
     @timed
     def add_batch(
         self, contents: List[Tuple[HashDict, bytes]], check_presence: bool = True
     ) -> Dict:
         return self._async_loop.run_until_complete(
-            add_batch_async(self._add_async, contents, check_presence)
+            add_batch_async(
+                self._add_async,
+                [
+                    (obj_id, self.compress(content), len(content))
+                    for obj_id, content in contents
+                ],
+                check_presence,
+            )
         )
 
     def restore(self, content: bytes, obj_id: HashDict) -> None:
