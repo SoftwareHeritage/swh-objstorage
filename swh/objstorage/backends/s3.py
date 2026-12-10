@@ -62,7 +62,7 @@ class S3CloudObjStorage(ObjStorage):
 
         self._async_loop: AbstractAsyncLoop
         if threaded:
-            self._async_loop = AsyncLoopThread(name="swh-objstorage-azure")
+            self._async_loop = AsyncLoopThread(name="swh-objstorage-s3")
             self._async_loop.start()
         else:
             self._async_loop = AsyncLoop()
