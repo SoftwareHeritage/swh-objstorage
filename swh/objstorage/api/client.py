@@ -46,6 +46,7 @@ class _RemoteObjStorage(RPCClient):
     ]
     backend_class = ObjStorageInterface
     name: str = "remote"
+    compression: str = "none"
 
 
 class RemoteObjStorage(_RemoteObjStorage):

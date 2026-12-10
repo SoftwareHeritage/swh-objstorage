@@ -326,16 +326,21 @@ class ObjStorageTestFixture:
             self.storage.delete(obj_id)
         assert self.storage.get(obj_id)
 
-    def test_add_batch(self):
+    def test_add_batch(self, mocker):
         contents = []
         expected_content_add = 0
         expected_content_add_bytes = 0
-        for i in range(50):
+        nb_contents = 50
+        for i in range(nb_contents):
             content = b"Test content %02d" % i
             content, obj_id = self.hash_content(content)
             contents.append((obj_id, content))
             expected_content_add_bytes += len(content)
             expected_content_add += 1
+
+        if self.storage.compression != "none":
+            compress = mocker.spy(self.storage, "compress")
+            decompress = mocker.spy(self.storage, "decompress")
 
         ret = self.storage.add_batch(contents)
 
@@ -349,18 +354,27 @@ class ObjStorageTestFixture:
             assert self.storage.get(obj_id) == content
         assert self.storage.missing([obj_id for (obj_id, _) in contents]) == []
 
-    def test_add_batch_get_batch(self):
+        if self.storage.compression != "none":
+            assert compress.call_count == nb_contents
+            assert decompress.call_count == nb_contents
+
+    def test_add_batch_get_batch(self, mocker):
         contents = []
         contents_bytes = set()
         expected_content_add = 0
         expected_content_add_bytes = 0
-        for i in range(50):
+        nb_contents = 50
+        for i in range(nb_contents):
             content = b"Test content %02d" % i
             content, obj_id = self.hash_content(content)
             contents.append((obj_id, content))
             contents_bytes.add(content)
             expected_content_add_bytes += len(content)
             expected_content_add += 1
+
+        if self.storage.compression != "none":
+            compress = mocker.spy(self.storage, "compress")
+            decompress = mocker.spy(self.storage, "decompress")
 
         ret = self.storage.add_batch(contents)
 
@@ -375,6 +389,10 @@ class ObjStorageTestFixture:
         )
 
         assert fetched_contents_bytes == contents_bytes
+
+        if self.storage.compression != "none":
+            assert compress.call_count == nb_contents
+            assert decompress.call_count == nb_contents
 
     def test_download_url(self):
         content = b"foo"
