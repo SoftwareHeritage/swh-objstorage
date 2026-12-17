@@ -3,14 +3,13 @@
 # License: GNU General Public License version 3, or any later version
 # See top-level LICENSE file for more information
 
-from datetime import timedelta
 import logging
-import re
 from types import FrameType
 from typing import TYPE_CHECKING, Callable, Dict, List, Tuple
 
 import click
 
+from swh.core.cli.options import Duration
 from swh.objstorage.cli import objstorage_cli_group
 
 if TYPE_CHECKING:
@@ -385,70 +384,6 @@ def winery_clean_deleted_objects(ctx):
         if stop_running():
             break
         deleted_objects_cleaner(base, pool, stop_running)
-
-
-# Stolen from pypi's click_pendulum 0.2.1 package:
-# swh:1:rel:51dbe55356f79c1d87662fe77a40ee5c28074e67;
-#     origin=https://pypi.org/project/click-pendulum/;
-#     visit=swh:1:snp:9ff3b835b09011a44c27baec70e3e3f8cb9e114a
-# author: Dawson Reid (@ddaws), MIT License.
-# Adapted to straight datetime.
-# Note: Could probably migrate to swh-core at some point.
-class Duration(click.ParamType):
-    """A Duration object.
-
-    The pattern used for matching must include the following named groups:
-    - years: Matches the number of years.
-    - weeks: Matches the number of weeks.
-    - days: Matches the number of days.
-    - hours: Matches the number of hours.
-    - minutes: Matches the number of minutes.
-    - seconds: Matches the number of seconds.
-
-    Each group is optional, but the pattern must be structured to capture these
-    groups if present.
-
-    """
-
-    name = "duration"
-
-    DEFAULT_PATTERN = (
-        r"(?:(?P<years>\d+)\s*y(?:ears?)?)?\s*"
-        r"(?:(?P<weeks>\d+)\s*w(?:eeks?)?)?\s*"
-        r"(?:(?P<days>\d+)\s*d(?:ays?)?)?\s*"
-        r"(?:(?P<hours>\d+)\s*h(?:ours?)?)?\s*"
-        r"(?:(?P<minutes>\d+)\s*m(?:inutes?)?)?\s*"
-        r"(?:(?P<seconds>\d+)\s*s(?:econds?)?)?"
-    )
-
-    _pattern: re.Pattern
-
-    def __init__(self, pattern: str = DEFAULT_PATTERN):
-        self._pattern = re.compile(pattern)
-
-    def convert(self, value: str | None, param, ctx) -> timedelta | None:
-        if value is None:
-            return value
-
-        try:
-            match = self._pattern.match(value)
-            if not match or not match.group(0).strip():
-                raise ValueError("Invalid duration format: no matches found")
-
-            duration_kwargs = {
-                "weeks": int(match.group("weeks") or 0),
-                "days": int(match.group("days") or 0),
-                "hours": int(match.group("hours") or 0),
-                "minutes": int(match.group("minutes") or 0),
-                "seconds": int(match.group("seconds") or 0),
-            }
-            return timedelta(**duration_kwargs)
-        except ValueError as ex:
-            self.fail(
-                f'Could not parse duration string "{value}" ({ex})',
-                param,
-                ctx,
-            )
 
 
 def shards_by_locker(
